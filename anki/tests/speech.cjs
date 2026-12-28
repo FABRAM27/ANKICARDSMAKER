@@ -114,6 +114,45 @@ test('each direction speaks only the newly revealed text, and replay is independ
   assert.equal(await page.evaluate(() => mock.bubbled), 0);
 });
 
+test('17 languages • one card each, both faces, flags, direction and best voice', async () => {
+  const samples = require('./languages.json');
+  assert.equal(new Set(samples.map(s => s.lang)).size, 17);
+  const inventory = samples.flatMap(({lang}) => [
+    voice(lang, 'Local standard'), voice(lang, 'Enhanced'),
+    voice(lang, 'Unavailable Neural', true, { installed: false }),
+    voice(lang, 'Paid Natural', true, { paidOnly: true }),
+    voice(lang, 'Online (Natural)', false)
+  ]);
+  await configure(inventory);
+  const expected = [], flags = new Set();
+  for (const { name, lang, front, back } of samples) {
+    const cue = lang + '•' + front;
+    for (const reveal of [false, true]) {
+      await show(cue, reveal ? lang + '•' + back : undefined);
+      const rows = await page.locator('.ll-row').evaluateAll(elements => elements.map(row => {
+        const text = row.querySelector('.ll-text'), flag = row.querySelector('.ll-flag svg');
+        const play = row.querySelector('.ll-play');
+        return { lang: row.lang, text: text.innerText, direction: getComputedStyle(text).direction,
+          label: play.getAttribute('aria-label'), flag: flag.outerHTML,
+          fits: flag.getBoundingClientRect().width > 0 && play.offsetWidth >= 44 &&
+            text.scrollWidth <= text.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth };
+      }));
+      assert.deepEqual(rows.map(row => row.text), reveal ? [front, back] : [front], name);
+      for (const row of rows) {
+        assert.equal(row.lang, lang);
+        assert.equal(row.direction, lang === 'ar-SA' ? 'rtl' : 'ltr');
+        assert.equal(row.label, 'Play ' + name);
+        assert.equal(row.fits, true, name);
+        assert.equal(row.flag, rows[0].flag);
+        flags.add(row.flag);
+      }
+      expected.push([reveal ? back : front, lang, 'Online (Natural)']);
+    }
+  }
+  assert.equal(flags.size, 17);
+  assert.deepEqual(await calls(), expected);
+});
+
 test('all 18 locales on either side, including identical Icelandic and Bokmål content', async () => {
   const samples = {
     'sv-SE': 'Tack!', 'da-DK': 'Tak!', 'fi-FI': 'Kiitos!', 'is-IS': 'Takk!', 'nb-NO': 'Takk!',

@@ -1,8 +1,33 @@
 # LL1 and LL2 verification
 
+## 17-language update
+
+**One card per language, 17 cards total.** The same synthetic question and response pairs in [languages.json](tests/languages.json) were reused across checks. Both sides use the same language so each voice and flag is exercised on the front and on reveal. No original lesson was imported for this update. LL1 and both stylesheets are unchanged.
+
+| Check | Result |
+| --- | --- |
+| Anki Desktop 26.11, Linux, QtWebEngine 6.140.1, disposable profile | All 34 faces passed. Verified visible content, 17 distinct flag designs, locale, direction, controls and horizontal fit. Polish diacritics and right-to-left Arabic with vowel marks rendered correctly. The reviewer exposed zero voices and showed readable fallbacks. |
+| Google Chrome 159.0.8154.112 and Microsoft Edge 155.0.4283.62, headless Linux | Each passed 17 cards using exported LL2 code. Mock inventories proved that available natural voices came before local generic and enhanced voices. Paid-only and uninstalled candidates were excluded. Both real browser inventories were empty. |
+| AnkiDroid v2.25.3 JavaScript client, simulated native transport in Chromium at 360 px | All 34 requests delivered the correct locale and cleaned text with queue flush. Buttons and flags rendered. No Android hardware was connected. |
+| Generator and voice ranking | All 17 core tests passed, including aliases, fixed-field TTS tags, quality metadata and separate regional priorities. |
+
+**Listening limits.** No real speaker or pronunciation was verified on Windows or Android. A browser preview uses that browser’s own voices. A separate reviewer may expose different ones. The Android JavaScript API can confirm locale support but cannot list or rank individual native voices.
+
+To rerun just the 17-card sample in the extracted kit, install Playwright and set `CHROMIUM_PATH` to the desired browser executable. Optionally set `ANKIDROID_JS_API` to the official JavaScript file linked below. Run from the directory that contains `anki/`.
+
+```sh
+node --test --test-name-pattern="17 languages" anki/tests/speech.cjs anki/tests/android.cjs
+```
+
+The Saudi flag uses adapted [Circle Flags artwork](https://github.com/HatScripts/circle-flags/blob/gh-pages/flags/sa.svg) by HatScripts. Its MIT notice is embedded with the SVG. All flags work offline.
+
+## Original Norwegian release checks
+
+The following results describe the earlier 15-language release and its original suites.
+
 **Nine real notes, 18 faces.** Three unchanged Norwegian Bokmål lesson 01 rows were selected from each of Questions, Vocabulary and Examples. Vocabulary included the first reciprocal pair. This was a sample by request. The full lesson, all reciprocal pairs and all leaf decks were not tested. Original files stayed outside the repository and release. Public tests and previews use synthetic content.
 
-## Imports and review
+### Imports and review
 
 - Anki 26.11’s CSV importer ran twice in separate disposable collections, once with the private sample and once with synthetic rows. It read the original four headers, including the HTML and deck settings. The sample kept the exact three fields, IDs, values and four destination decks. Each run created nine notes and nine cards. No sync or learner profile was used.
 - All nine front and back templates were evaluated by Anki. No front referenced the answer. No face exposed the ID or deck. Neither template produced an Anki audio tag. The desktop reviewer itself receives the two sides separately for preloading. Only the current face appeared in the study area.
@@ -10,7 +35,7 @@
 - The Linux reviewer displayed **I → jeg** and **jeg → I** with the corresponding buttons, flags and language tags. The theory answer had bold **Dere.** and italic *du*. LL1 has no script, flag or audio control. Manual Play stayed on the question. All 18 faces fit a 1050 × 695 CSS pixel reviewer. Google Sans loaded. The legacy font lookup can return a harmless missing-file message in Anki’s log.
 - The desktop stylesheet initially overrode circular buttons. The final light and night checks showed 54 × 54 px buttons with 50% radius and a 3 px keyboard outline. Autoplay off persisted on reveal and subsequent cards. Synthetic reviewer checks used both themes.
 
-## Evidence by client
+### Evidence by client
 
 No listening test established audible playback or pronunciation. Browser runs used the exported files in isolated pages, outside a signed-in AnkiWeb session.
 
@@ -26,7 +51,7 @@ No listening test established audible playback or pronunciation. Browser runs us
 
 The ZIP was extracted and its six template files compared with the generated sources. In the preview helper, all six clipboard results matched those files exactly. The manual selection fallback, reverse direction, reveal, night mode and 320 px layout were checked. The managed Chromium policy blocked direct file navigation, so the helper was tested using local Playwright route fulfillment.
 
-## Speech and compatibility
+### Speech and compatibility
 
 - LL2 reads each rendered field as text, splits only once and uses the requested flag and language, even when a compatible regional voice wins. Supplied names only break ties. Natural or neural voices precede enhanced voices, then standard ones. Only the US/UK, Mexico/Spain and Brazil/Portugal pairs can substitute regions. Bokmål aliases are accepted. Nynorsk is separate.
 - Covered English, Bokmål, Swedish, Danish, Finnish, Icelandic, Spanish, Portuguese, French, Italian, German, Russian, Mandarin, Japanese and Korean on both sides. The two identical Nordic **Takk!** strings selected different languages. Icelandic stayed readable and silent with only Norwegian available. A Norwegian voice called Finn could not speak Finnish.
@@ -36,7 +61,7 @@ The ZIP was extracted and its six template files compared with the generated sou
 - **Script-disabled limitation.** A separate test withheld execution. The study text remained readable, including the raw prefix. No LL2 controls or speech were available. There is no safe way to remove arbitrary prefixes using only plain three-field Anki substitutions. When only speech fails, prefixes are removed as usual.
 - **On a target device**, use the [setup checklist](README.md). Test both directions, both replay buttons and Stop, switch cards during playback, then check the Icelandic and Norwegian examples with one language pack missing. Confirm that no cue or prior card starts after a tap. Compare the actual pronunciation and volume, including offline.
 
-## Repeat the checks
+## Full repository checks
 
 Use the repository root, Node 24, Playwright 1.66.1 and Chromium. The import test uses Python 3.12 with `anki==26.11`. Install test dependencies in an isolated environment. None are needed for study.
 

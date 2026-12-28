@@ -229,7 +229,7 @@ async function cardPage(source, values, options = {}) {
   });
   const speech = A.generate(cconfig([cfield('English', 'en')])).front;
   const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
-  await check('all fifteen standalone language rows and repeated-language fields render and play independently', async () => {
+  await check('all seventeen standalone language rows and repeated-language fields render and play independently', async () => {
     const fields = Object.entries(A.languages).map(([key, profile]) => cfield(profile.name, key));
     fields.push(cfield('English Example', 'en'));
     const generated = A.generate(cconfig(fields));

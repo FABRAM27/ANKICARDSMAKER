@@ -1,0 +1,19 @@
+[
+  {"name":"Spanish",    "lang":"es-MX", "front":"¿Cómo estás?", "back":"Muy bien, gracias."},
+  {"name":"Portuguese", "lang":"pt-BR", "front":"Como você está?", "back":"Estou bem, obrigado."},
+  {"name":"Italian",    "lang":"it-IT", "front":"Come stai?", "back":"Sto bene, grazie."},
+  {"name":"French",     "lang":"fr-FR", "front":"Comment ça va ?", "back":"Ça va bien, merci."},
+  {"name":"English",    "lang":"en-US", "front":"How are you?", "back":"I'm fine, thank you."},
+  {"name":"German",     "lang":"de-DE", "front":"Wie geht es dir?", "back":"Mir geht es gut, danke."},
+  {"name":"Norwegian",  "lang":"nb-NO", "front":"Hvordan har du det?", "back":"Takk, bare bra."},
+  {"name":"Swedish",    "lang":"sv-SE", "front":"Hur mår du?", "back":"Jag mår bra, tack."},
+  {"name":"Finnish",    "lang":"fi-FI", "front":"Mitä kuuluu?", "back":"Hyvää, kiitos."},
+  {"name":"Danish",     "lang":"da-DK", "front":"Hvordan har du det?", "back":"Jeg har det godt, tak."},
+  {"name":"Icelandic",  "lang":"is-IS", "front":"Hvernig hefurðu það?", "back":"Ég hef það gott, takk."},
+  {"name":"Polish",     "lang":"pl-PL", "front":"Jak się masz?", "back":"Dobrze, dziękuję."},
+  {"name":"Russian",    "lang":"ru-RU", "front":"Как дела?", "back":"Хорошо, спасибо."},
+  {"name":"Chinese",    "lang":"zh-CN", "front":"你好吗？", "back":"我很好，谢谢。"},
+  {"name":"Japanese",   "lang":"ja-JP", "front":"お元気ですか？", "back":"はい、元気です。"},
+  {"name":"Korean",     "lang":"ko-KR", "front":"잘 지내세요?", "back":"네, 잘 지내요."},
+  {"name":"Arabic",     "lang":"ar-SA", "front":"كَيْفَ حَالُكَ؟", "back":"بِخَيْرٍ، شُكْرًا."}
+]

@@ -22,10 +22,10 @@ const values = {
 const cue = ['en-US', 'A “boat” | a ship', 0];
 const answer = ['nb-NO', 'En båt • et skip', 0];
 
-async function show(page, side) {
+async function show(page, side, fields = values) {
   const html = read(side + '.html')
     .replace(/{{#(Front|Back)}}([\s\S]*?){{\/\1}}/g, '$2')
-    .replace(/{{(Front|Back|ID|Deck)}}/g, (_, name) => values[name]);
+    .replace(/{{(Front|Back|ID|Deck)}}/g, (_, name) => fields[name]);
   await page.evaluate(html => {
     document.body.replaceChildren(document.createRange().createContextualFragment(html));
   }, html);
@@ -127,6 +127,24 @@ async function reviewer(t, options = {}) {
 const native = page => page.evaluate(() => bridge.native);
 const waitForSpeech = (page, count = 1) => page.waitForFunction(n => bridge.native.length >= n, count);
 const waitForStatus = page => page.waitForFunction(() => document.querySelector('.ll-status')?.innerText.trim());
+
+test('17 languages • AnkiDroid receives clean text and the correct locale', async t => {
+  const page = await reviewer(t);
+  const expected = [];
+  for (const { lang, front, back } of require('./languages.json')) {
+    const fields = { Front: lang + '•' + front, Back: lang + '•' + back };
+    for (const side of ['Front', 'Back']) {
+      await show(page, side, fields);
+      expected.push([lang, side === 'Front' ? front : back, 0]);
+      await waitForSpeech(page, expected.length);
+      assert.equal(await page.locator('.ll-flag svg:visible').count(), side === 'Front' ? 1 : 2);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+  }
+  assert.equal(expected.length, 34);
+  assert.deepEqual(await native(page), expected);
+  assert.deepEqual(await page.evaluate(() => bridge.web), []);
+});
 
 test('AnkiDroid • exact cleaned payload, reveal, cue replay and touch stop', async t => {
   const page = await reviewer(t, { support: 2 });

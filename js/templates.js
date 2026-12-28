@@ -11,7 +11,7 @@
       markup = `<div class="am-field am-language" data-field-id="${field.id}" data-language="${field.language}">
   <button type="button" class="am-play" aria-label="Play ${label}" aria-pressed="false"></button>
   <span class="am-flag" aria-hidden="true">${profile.flag}</span>
-  <div class="am-content" lang="${profile.locales[0]}">{{${name}}}</div>
+  <div class="am-content" dir="auto" lang="${profile.locales[0]}">{{${name}}}</div>
   <div class="am-native" aria-hidden="true">{{tts ${profile.anki}:${name}}}</div>
 </div>`;
     }

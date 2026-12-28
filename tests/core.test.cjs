@@ -18,8 +18,10 @@ test('fresh and reset presets contain exactly English on front, English and Span
     assert.match(o.back, /{{#English}}/); assert.match(o.back, /{{#Spanish}}/);
   }
 });
-test('fifteen complete profiles generate their correct locale, flag and exact placeholders', () => {
-  assert.equal(Object.keys(A.languages).length, 15);
+test('seventeen complete profiles generate their correct locale, flag and exact placeholders', () => {
+  const samples = require('../anki/tests/languages.json');
+  assert.equal(Object.keys(A.languages).length, 17);
+  assert.deepEqual(Object.values(A.languages).map(p => p.locales[0]).sort(), samples.map(s => s.lang).sort());
   for (const [key, profile] of Object.entries(A.languages)) {
     const name = profile.name + ' Example', o = A.generate(config([field(name, key)]));
     assert.ok(profile.flag); assert.ok(profile.names[profile.locales[0]]);
@@ -124,4 +126,23 @@ test('remaining languages prefer matching natural voices and exclude other regio
   }
   assert.equal(A.createVoiceTools().rank([voice('Norwegian', 'no_NO')], A.languages.nb).length, 1);
   assert.equal(A.createVoiceTools().rank([], A.languages.en).length, 0);
+});
+
+test('all 17 profiles prioritize proven quality over local standard voices', () => {
+  const tools = A.createVoiceTools();
+  for (const profile of Object.values(A.languages)) {
+    const lang = profile.locales[0];
+    const candidates = [
+      voice('Standard', lang), voice('High', lang, true, { quality: 400 }),
+      voice('Best', lang, false, { quality: 500 }), voice('Cloud Neural2', lang, false)
+    ];
+    assert.deepEqual(plain(tools.rank(candidates, profile).map(v => v.name)),
+      ['Best', 'Cloud Neural2', 'High', 'Standard']);
+  }
+  for (const [key, locale] of [['pl', 'pl-PL'], ['ar', 'ar-SA']]) {
+    const p = A.languages[key];
+    assert.equal(tools.localeFor(key, p), locale);
+    assert.equal(tools.localeFor(locale.replace('-', '_').toUpperCase(), p), locale);
+    assert.equal(tools.rank([voice('Natural', key === 'pl' ? 'ar-SA' : 'pl-PL')], p).length, 0);
+  }
 });

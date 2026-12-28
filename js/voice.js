@@ -5,8 +5,11 @@
     function normalise(locale) { return String(locale || "").replace(/_/g, "-").toLowerCase(); }
     function quality(voice) {
       const description = [voice.name, voice.voiceURI, voice.quality].join(" ");
-      if (/\bnatural\b|neural\b/i.test(description)) return 0;
-      if (/enhanced|high[ -]?quality/i.test(description) || /^high$/i.test(voice.quality) || voice.quality >= 400) return 1;
+      if (/\bnatural\b|neural\d*\b/i.test(description)) return 0;
+      // Android quality 500 is "very high", 400 is "high". Only
+      // explicit evidence affects quality. Provider and name hints come later.
+      if (/^very[ _-]?high$/i.test(voice.quality) || voice.quality >= 500) return 0;
+      if (/enhanced|high[ _-]?quality/i.test(description) || /^high$/i.test(voice.quality) || voice.quality >= 400) return 1;
       return 2;
     }
     function available(voice) {

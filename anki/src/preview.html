@@ -30,12 +30,15 @@ small{color:#565d6d}
 <section>
 <iframe title="Sample card" id="sample" allow="autoplay"></iframe>
 <nav aria-label="Sample controls">
+<select id="language" aria-label="Sample language" hidden>
+<option value="">English ↔ Norwegian</option>
+</select>
 <button id="reveal" class="primary">Show answer</button>
 <button id="swap" hidden>Reverse</button>
 <button id="mode" aria-pressed="false">Night mode</button>
 </nav>
 </section>
-<p><small>These samples run in your browser. Anki may offer different voices. LL1 is always silent.</small></p>
+<p><small>Select LL2 to try all 17 languages. Only the sample changes when you select a language. Anki may offer different voices. LL1 is always silent.</small></p>
 <div class="tools"><h2 id="heading">LL1 templates</h2>
 <select id="file" aria-label="Anki editor box"><option value="Front.html">Front Template</option><option value="Back.html">Back Template</option><option value="Styling.css">Styling</option></select></div>
 <textarea id="source" readonly spellcheck="false" aria-label="Template source"></textarea>
@@ -43,8 +46,12 @@ small{color:#565d6d}
 <p>In Anki, open <b>Cards…</b> for the selected note type. Replace the entire contents of the matching box. Repeat for all three boxes, then save.</p>
 <script>
 const files = __EXPORTS__;
+const samples = __SAMPLES__;
 const find = id => document.getElementById(id);
 const type = find("type"), file = find("file"), source = find("source"), message = find("message");
+const language = find("language");
+for (const sample of samples) language.add(new Option(sample.name + " · " + sample.lang, sample.lang));
+language.value = "pl-PL";
 let revealed = false, reversed = false, night = false;
 function showSource() {
   find("heading").textContent = type.value + " templates";
@@ -55,6 +62,12 @@ function render() {
   const ll2 = type.value === "LL2";
   const values = ll2 ? ["en-US•Winter", "nb-NO•Vinter"] :
     ["Which pronoun means “we” in Bokmål?", "<b>Vi.</b><br>For example, <i>vi leser</i> means “we read.”"];
+  language.hidden = !ll2;
+  const sample = samples.find(item => item.lang === language.value);
+  if (ll2 && sample) {
+    values[0] = sample.lang + "•" + sample.front;
+    values[1] = sample.lang + "•" + sample.back;
+  }
   if (ll2 && reversed) values.reverse();
   const template = files[type.value];
   const content = template[revealed ? "Back.html" : "Front.html"]
@@ -77,6 +90,7 @@ function selectFace(back) {
   render();
   showSource();
 }
+language.onchange = () => { reversed = false; selectFace(false); };
 find("reveal").onclick = () => selectFace(!revealed);
 find("swap").onclick = () => { reversed = !reversed; selectFace(false); };
 find("mode").onclick = () => {

@@ -18,6 +18,8 @@ templates = {
 source = (root / "src/preview.html").read_text(encoding="utf-8")
 # Keep script end tags in the copied code inert until inserted into the preview.
 encoded = json.dumps(templates, ensure_ascii=False).replace("<", r"\u003c")
+examples = (root / "tests/languages.json").read_text(encoding="utf-8")
+source = source.replace("__SAMPLES__", examples.strip().replace("<", r"\u003c"))
 preview = target / "Copy-and-preview.html"
 preview.write_text(source.replace("__EXPORTS__", encoded), encoding="utf-8")
 
@@ -31,7 +33,7 @@ with ZipFile(dest, "w", compression=ZIP_DEFLATED) as kit:
             kit.write(root / kind / file, f"anki/{kind}/{file}")
     for name in ("_GoogleFont.ttf", "_GoogleFont-Italic.ttf", "OFL.txt"):
         kit.write(root / "media" / name, "anki/media/" + name)
-    for name in ("import_check.py", "speech.cjs", "android.cjs", "layout.cjs"):
+    for name in ("import_check.py", "speech.cjs", "android.cjs", "layout.cjs", "languages.json"):
         kit.write(root / "tests" / name, "anki/tests/" + name)
 
 with ZipFile(dest) as kit:
