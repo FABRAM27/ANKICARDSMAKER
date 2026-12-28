@@ -229,15 +229,15 @@ async function cardPage(source, values, options = {}) {
   });
   const speech = A.generate(cconfig([cfield('English', 'en')])).front;
   const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
-  await check('all eleven standalone language rows and repeated-language fields render and play independently', async () => {
+  await check('all fifteen standalone language rows and repeated-language fields render and play independently', async () => {
     const fields = Object.entries(A.languages).map(([key, profile]) => cfield(profile.name, key));
     fields.push(cfield('English Example', 'en'));
     const generated = A.generate(cconfig(fields));
     const values = Object.fromEntries(fields.map(f => [f.name, f.name + ' content']));
     const voices = Object.values(A.languages).map(p => v(p.name + ' Neural', p.locales[0]));
     const p = await cardPage(generated.back, values, { voices });
-    assert.equal(await p.locator('.am-language').count(), 12);
-    assert.equal(await p.locator('.am-flag svg').count(), 12);
+    assert.equal(await p.locator('.am-language').count(), fields.length);
+    assert.equal(await p.locator('.am-flag svg').count(), fields.length);
     assert.deepEqual(await p.locator('.am-content').allTextContents(), fields.map(f => values[f.name]));
     for (let i = 0; i < fields.length; i++) {
       await p.locator('.am-play').nth(i).click();

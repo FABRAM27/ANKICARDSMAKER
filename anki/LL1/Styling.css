@@ -1,0 +1,90 @@
+@font-face {
+  font-family: "LL Google Sans";
+  font-weight: 100 900;
+  font-display: swap;
+  src: local("Google Sans"), url("_GoogleFont.ttf") format("truetype"), url("GoogleFont.ttf") format("truetype");
+}
+@font-face {
+  font-family: "LL Google Sans";
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  src: local("Google Sans Italic"), url("_GoogleFont-Italic.ttf") format("truetype");
+}
+.card {
+  --ll-bg: #f5f6f8;
+  --ll-surface: #fff;
+  --ll-ink: #181a20;
+  --ll-quiet: #535866;
+  --ll-rule: #d3d6de;
+  --ll-edge: rgba(25, 31, 45, .055);
+  margin: 0;
+  padding: 0;
+  background: var(--ll-bg);
+  color: var(--ll-ink);
+  text-align: center;
+  font: 1rem/1.45 "LL Google Sans", "Google Sans", Roboto, "Segoe UI", "Noto Sans", Arial, system-ui, sans-serif;
+}
+.card.nightMode, .card.night_mode, .nightMode .card, .night_mode .card {
+  --ll-bg: #15161a;
+  --ll-surface: #24262d;
+  --ll-ink: #fafbff;
+  --ll-quiet: #c4c8d4;
+  --ll-rule: #484c59;
+  --ll-edge: rgba(255, 255, 255, .08);
+  background: var(--ll-bg);
+  color: var(--ll-ink);
+}
+.ll-card, .ll-card * { box-sizing: border-box; }
+.ll-card {
+  width: 100%;
+  max-width: 43rem;
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 32px);
+  min-height: 95vh;
+  min-height: 95svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--ll-ink);
+  --ll-gap: clamp(34px, 7vh, 58px);
+}
+.ll-row {
+  position: relative;
+  width: 100%;
+  background: var(--ll-surface);
+  border: 1px solid var(--ll-edge);
+  border-radius: clamp(22px, 5vw, 30px);
+  padding: clamp(21px, 4vw, 34px) clamp(20px, 5vw, 42px);
+  box-shadow: 0 2px 4px rgba(20, 24, 35, .025), 0 9px 26px -9px rgba(20, 24, 35, .10);
+  font-size: clamp(1.27rem, 1.05rem + 1.2vw, 1.68rem);
+  font-weight: 500;
+  line-height: 1.42;
+}
+.ll-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+.ll-text b { font-weight: 750; }
+.ll-revealed .ll-cue {
+  color: var(--ll-quiet);
+  font-size: clamp(1.12rem, .94rem + 1vw, 1.38rem);
+  font-weight: 400;
+}
+.ll-answer { font-size: clamp(1.4rem, 1.1rem + 1.3vw, 1.85rem); }
+.ll-row + .ll-answer { margin-top: var(--ll-gap); }
+.ll-row + .ll-answer::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--ll-gap) / -2 - 1px);
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: var(--ll-rule);
+}
+@media (max-height: 480px) {
+  .ll-card { padding-block: 12px; --ll-gap: 26px; }
+  .ll-card .ll-row { padding-block: 14px; }
+}

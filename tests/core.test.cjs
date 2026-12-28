@@ -18,11 +18,16 @@ test('fresh and reset presets contain exactly English on front, English and Span
     assert.match(o.back, /{{#English}}/); assert.match(o.back, /{{#Spanish}}/);
   }
 });
-test('eleven complete profiles generate their correct locale, flag and exact placeholders', () => {
-  assert.equal(Object.keys(A.languages).length, 11);
+test('fifteen complete profiles generate their correct locale, flag and exact placeholders', () => {
+  assert.equal(Object.keys(A.languages).length, 15);
   for (const [key, profile] of Object.entries(A.languages)) {
     const name = profile.name + ' Example', o = A.generate(config([field(name, key)]));
     assert.ok(profile.flag); assert.ok(profile.names[profile.locales[0]]);
+    for (const locale of profile.locales) {
+      const names = profile.names[locale];
+      assert.equal(new Set(names).size, names.length);
+      if (locale !== profile.locales[0]) assert.ok(profile.regionalFlags[locale]);
+    }
     assert.equal(profile.anki, profile.locales[0].replace('-', '_'));
     assert.ok(o.front.includes('{{tts ' + profile.anki + ':' + name + '}}'));
     assert.ok(o.front.includes('{{#' + name + '}}')); assert.ok(o.front.includes('{{/' + name + '}}'));
@@ -110,7 +115,7 @@ test('system voice precedes online within tier; names only break ties; online do
   const p = A.languages.en;
   const v = [voice('Microsoft Jenny Online', 'en-US', false), voice('Generic system', 'en-US'), voice('British Neural', 'en-GB', false), voice('US Neural remote', 'en-US', false), voice('US Natural system', 'en-US')];
   assert.deepEqual(plain(A.createVoiceTools().rank(v, p).map(x => x.name)), ['US Natural system', 'US Neural remote', 'British Neural', 'Generic system', 'Microsoft Jenny Online']);
-  assert.equal(A.createVoiceTools().quality(v[0]), 1);
+  assert.equal(A.createVoiceTools().quality(v[0]), 2);
 });
 test('remaining languages prefer matching natural voices and exclude other regions', () => {
   for (const [key, p] of Object.entries(A.languages).filter(([k]) => !['en', 'es', 'pt'].includes(k))) {

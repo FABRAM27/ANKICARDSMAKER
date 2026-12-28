@@ -4,24 +4,38 @@
   A.createVoiceTools = function () {
     function normalise(locale) { return String(locale || "").replace(/_/g, "-").toLowerCase(); }
     function quality(voice) {
-      // Remote/online alone says nothing about quality. Explicit engine metadata
-      // or natural/neural names are the only quality evidence used here.
-      return /\b(natural|neural)\b/i.test(String(voice.name) + " " + String(voice.voiceURI)) || /^(natural|neural)$/i.test(voice.quality || "") ? 0 : 1;
+      const description = [voice.name, voice.voiceURI, voice.quality].join(" ");
+      if (/\bnatural\b|neural\b/i.test(description)) return 0;
+      if (/enhanced|high[ -]?quality/i.test(description) || /^high$/i.test(voice.quality) || voice.quality >= 400) return 1;
+      return 2;
     }
-    function rank(voices, profile) {
-      return Array.from(voices || []).map(function (voice, index) {
-        let locale = normalise(voice.lang);
-        if (profile.aliases && profile.aliases[locale]) locale = profile.aliases[locale];
-        const region = profile.locales.findIndex(l => normalise(l) === locale);
-        if (region < 0) return null;
-        const names = profile.names[profile.locales[region]] || [];
+    function available(voice) {
+      return voice && voice.installed !== false && voice.available !== false &&
+        !voice.paidOnly && !voice.paid && !voice.isPaid && !voice.requiresPayment && !voice.requiresSubscription &&
+        !/\b(paid([- ]?only)?|subscription required|requires subscription|not installed|uninstalled)\b/i.test(voice.name);
+    }
+    function local(voice) {
+      return voice.localService === true && !voice.networkRequired && !voice.requiresNetwork;
+    }
+    function localeFor(tag, profile) {
+      const key = normalise(tag);
+      const canonical = (profile.aliases && profile.aliases[key]) || key;
+      return profile.locales.find(l => normalise(l) === canonical);
+    }
+    function rank(voices, profile, requested = profile.locales[0]) {
+      const locales = [requested, ...profile.locales.filter(l => l !== requested)];
+      return Array.from(voices || []).filter(available).map(function (voice, index) {
+        const locale = localeFor(voice.lang, profile);
+        if (!locale) return null;
+        const region = locales.indexOf(locale);
+        const names = profile.names[locale] || [];
         const preferred = names.findIndex(n => String(voice.name).toLowerCase().includes(n));
-        return { voice: voice, order: [quality(voice), region, voice.localService === true ? 0 : 1, preferred < 0 ? 999 : preferred, voice.default ? 0 : 1, index] };
+        return { voice: voice, order: [quality(voice), region, local(voice) ? 0 : 1, preferred < 0 ? 999 : preferred, index] };
       }).filter(Boolean).sort(function (a, b) {
         for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i];
         return 0;
       }).map(item => item.voice);
     }
-    return { rank: rank, quality: quality };
+    return { rank: rank, quality: quality, localeFor: localeFor, local: local };
   };
 })(globalThis.AnkiMaker = globalThis.AnkiMaker || {});

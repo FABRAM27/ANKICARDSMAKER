@@ -1,5 +1,7 @@
 # Anki Template Generator
 
+For the three-field Language Learning course, use the [LL1 and LL2 templates](anki/README.md). LL2 reads the locale from each value. The editor below assigns one language per field.
+
 Open **index.html** in a modern browser. The app runs directly from disk, works offline, and has no build step, backend, account, API key, or production dependencies. If preferred, serve this directory with `python3 -m http.server 8000`.
 
 1. Enter the exact Anki note field names, select languages, and check Front and/or Back. Add fields as needed. Drag a handle with a mouse or touch, or use its up/down buttons with the keyboard.
@@ -14,7 +16,7 @@ The fresh/reset preset is **English on both sides, Spanish on the back**, with n
 
 Flags and language text start visible; supplementary information starts hidden. Session display preferences are shared across both sides and scoped to the saved configuration ID. Regeneration keeps this ID; reset creates a new one. A JSON copy intentionally preserves the same ID. Storage failures fall back to defaults and working local switches.
 
-The single registry in `js/languages.js` defines all eleven languages, regional browser profiles, Anki TTS locale, flags and voice-name preferences. Browser voice selection ranks quality **before** region: natural/neural primary, natural/neural fallback, generic primary, generic fallback. Within a tier an exposed system voice precedes a remote voice, followed by known voice-name preferences. Online status alone does not establish quality; only explicit natural/neural name or quality metadata is evidence. Non-profile regions are excluded, except the documented Norwegian aliases.
+The single registry in `js/languages.js` defines all fifteen languages, regional browser profiles, Anki TTS locale, flags and voice-name preferences. Browser voice selection ranks quality **before** region: natural/neural, then enhanced, then standard. Each quality level prefers the primary locale over its regional fallback. Within a tier an exposed system voice precedes a remote voice, followed by known voice-name preferences. Online status alone does not establish quality; the ranking uses explicit quality labels or engine metadata. Non-profile regions are excluded, except the documented Norwegian aliases.
 
 Only voices actually returned by the client’s speech API can be chosen. Windows Narrator installations do not prove availability to Chromium or Anki. This Linux environment cannot verify Windows 11 voice exposure. The practical route is browser speech followed by a native Anki replay control generated with the primary TTS locale. Native TTS may itself use a high-quality system voice, but its quality and voice identity are not portably observable, so it is not falsely ranked as generic or preferred above a known natural voice. Native Anki chooses its configured voice.
 

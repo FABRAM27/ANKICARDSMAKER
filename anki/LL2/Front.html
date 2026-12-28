@@ -1,0 +1,664 @@
+<section class="ll-card ll2">
+  {{#Front}}<div class="ll-row ll-cue">
+    <div class="ll-text" dir="auto">{{Front}}</div>
+  </div>{{/Front}}
+  <div class="ll-prefs" role="group" aria-label="Card preferences" hidden>
+    <label class="tappable">Flags<input type="checkbox" role="switch" data-pref="flags" checked></label>
+    <label class="tappable">Text<input type="checkbox" role="switch" data-pref="text" checked></label>
+    <label class="tappable">Autoplay<input type="checkbox" role="switch" data-pref="autoplay" checked></label>
+  </div>
+  <div class="ll-status" role="status" aria-live="polite" aria-atomic="true"></div>
+</section>
+<script>
+(function languageCard(profiles, voices, createPlayer) {
+  "use strict";
+  const sibling = document.currentScript && document.currentScript.previousElementSibling;
+  const root = sibling && sibling.matches(".ll2") ? sibling :
+    Array.from(document.querySelectorAll(".ll-card.ll2")).pop();
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = "true";
+  // Anki can replace just the reviewer contents, with no pagehide event.
+  const shared = window.__ll2Reviewer || (window.__ll2Reviewer = {});
+  if (shared.dispose) shared.dispose();
+  const key = "language-learning:ll2:v1";
+  const prefs = shared.prefs || { flags: true, text: true, autoplay: true };
+  if (!shared.prefs) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      for (const option of Object.keys(prefs)) {
+        if (saved && typeof saved[option] === "boolean") prefs[option] = saved[option];
+      }
+    } catch (_) { /* Per-page preferences also work without storage. */ }
+    shared.prefs = prefs;
+  }
+
+  const items = [];
+  const controls = root.querySelector(".ll-prefs");
+  const status = root.querySelector(".ll-status");
+  let statusTimer, frame, observer;
+  function announce(message) {
+    clearTimeout(statusTimer);
+    status.textContent = message;
+    if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 4500);
+  }
+  function display() {
+    for (const input of controls.querySelectorAll("input")) input.checked = prefs[input.dataset.pref];
+    for (const item of items) {
+      item.flag.hidden = !prefs.flags;
+      item.row.classList.toggle("ll-no-flag", !prefs.flags);
+      item.text.hidden = !prefs.text && !item.failed;
+      item.row.classList.toggle("ll-listen", item.text.hidden);
+    }
+  }
+  function unavailable(item, message) {
+    item.failed = true;
+    display();
+    announce(message || item.profile.name + " voice unavailable.");
+  }
+  function cancelAuto() { cancelAnimationFrame(frame); }
+  const player = createPlayer(root, shared, voices, unavailable);
+
+  root.querySelectorAll(".ll-row").forEach(row => {
+    const text = row.querySelector(".ll-text");
+    const raw = text.textContent;
+    const split = raw.indexOf("•");
+    const tag = split < 0 ? "" : raw.slice(0, split).trim();
+    const value = raw.slice(split + 1);
+    if (!value.replace(/[\s\u200b\ufeff]/g, "")) { row.remove(); return; }
+    text.textContent = value;
+    row.classList.toggle("ll-long", value.length > 32);
+    const profile = profiles.find(p => voices.localeFor(tag, p));
+    if (!profile) {
+      // Keep useful text for unknown languages, without a guessed speaker.
+      if (/^[a-z]{2,3}([-_][a-z0-9]{2,8})*$/i.test(tag)) row.lang = tag.replace(/_/g, "-");
+      return;
+    }
+    const locale = voices.localeFor(tag, profile);
+    row.lang = locale;
+    const button = document.createElement("button");
+    button.className = "ll-play tappable";
+    button.type = "button";
+    button.setAttribute("aria-label", "Play " + profile.name);
+    button.setAttribute("aria-pressed", "false");
+    const flag = document.createElement("span");
+    flag.className = "ll-flag";
+    flag.setAttribute("aria-hidden", "true");
+    // SVG comes exclusively from the bundled registry.
+    flag.innerHTML = (profile.regionalFlags || {})[locale] || profile.flag;
+    row.prepend(button);
+    row.append(flag);
+    const item = { row, button, flag, text, value, profile, locale };
+    items.push(item);
+    button.onclick = event => {
+      event.preventDefault();
+      cancelAuto();
+      announce("");
+      player.toggle(item);
+    };
+  });
+
+  if (!items.length) return;
+  controls.hidden = false;
+  display();
+  controls.onchange = event => {
+    const input = event.target;
+    prefs[input.dataset.pref] = input.checked;
+    if (!prefs.autoplay) {
+      cancelAuto();
+      player.stopAuto();
+    }
+    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) { /* Memory only. */ }
+    display();
+  };
+  // Leave clicks elsewhere, reveal, navigation and grading to the reviewer.
+  function guard(event) {
+    if (!event.target.closest(".ll-play, .ll-prefs")) return;
+    if (event.type.startsWith("key") && event.key !== " " && event.key !== "Enter") return;
+    event.stopPropagation();
+  }
+  const events = ["click", "dblclick", "pointerdown", "pointerup", "mousedown", "mouseup",
+    "touchstart", "touchend", "keydown", "keypress", "keyup"];
+  events.forEach(name => root.addEventListener(name, guard));
+
+  function pause() {
+    cancelAuto();
+    player.stop();
+  }
+  function visibility() { if (document.hidden) pause(); }
+  function dispose() {
+    pause();
+    clearTimeout(statusTimer);
+    if (observer) observer.disconnect();
+    window.removeEventListener("pagehide", dispose);
+    document.removeEventListener("visibilitychange", visibility);
+    events.forEach(name => root.removeEventListener(name, guard));
+    controls.onchange = null;
+    items.forEach(item => { item.button.onclick = null; });
+    shared.dispose = null;
+  }
+  shared.dispose = dispose;
+  window.addEventListener("pagehide", dispose);
+  document.addEventListener("visibilitychange", visibility);
+  observer = new MutationObserver(() => { if (!root.isConnected) dispose(); });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Let the cleaned text paint before any voice discovery. A manual tap wins.
+  const target = root.classList.contains("ll-revealed") ? "ll-answer" : "ll-cue";
+  const fresh = items.find(item => item.row.classList.contains(target));
+  function allowsAutoplay() {
+    try {
+      const policy = document.permissionsPolicy || document.featurePolicy;
+      if (policy && policy.allowsFeature("autoplay") === false) return false;
+      if (navigator.getAutoplayPolicy && navigator.getAutoplayPolicy("mediaelement") !== "allowed") return false;
+    } catch (_) { /* The playback engine can still deny a request. */ }
+    return true;
+  }
+  if (fresh && prefs.autoplay && allowsAutoplay()) {
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (root.isConnected && !document.hidden && prefs.autoplay) player.play(fresh, true);
+      });
+    });
+  }
+})(
+  [
+  {
+    "name": "English",
+    "locales": [
+      "en-US",
+      "en-GB"
+    ],
+    "anki": "en_US",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#fff\"/><path d=\"M0 4h60M0 14h60M0 24h60M0 34h60M0 44h60M0 54h60\" stroke=\"#b22234\" stroke-width=\"5\"/><path d=\"M0 0h32v32H0z\" fill=\"#3c3b6e\"/><path d=\"M6 7h2m6 0h2m6 0h2M6 15h2m6 0h2m6 0h2M6 23h2m6 0h2m6 0h2\" stroke=\"#fff\" stroke-width=\"3\"/><\/svg>",
+    "regionalFlags": {
+      "en-GB": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#012169\"/><path d=\"M0 10l60 40M0 50l60-40\" stroke=\"#fff\" stroke-width=\"12\"/><path d=\"M0 10l60 40M0 50l60-40\" stroke=\"#c8102e\" stroke-width=\"5\"/><path d=\"M30 0v60M0 30h60\" stroke=\"#fff\" stroke-width=\"19\"/><path d=\"M30 0v60M0 30h60\" stroke=\"#c8102e\" stroke-width=\"11\"/><\/svg>"
+    },
+    "names": {
+      "en-US": [
+        "ava",
+        "emma",
+        "jenny",
+        "aria",
+        "guy"
+      ],
+      "en-GB": [
+        "sonia",
+        "ryan",
+        "libby"
+      ]
+    }
+  },
+  {
+    "name": "Spanish",
+    "locales": [
+      "es-MX",
+      "es-ES"
+    ],
+    "anki": "es_MX",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" width=\"20\" height=\"60\" fill=\"#006847\"/><rect x=\"20\" width=\"20\" height=\"60\" fill=\"#fff\"/><rect x=\"40\" width=\"20\" height=\"60\" fill=\"#ce1126\"/><path d=\"M26 36q4 6 8 0M27 27l7 6-6 2z\" fill=\"#876332\" stroke=\"#536d32\" stroke-width=\"2\"/><\/svg>",
+    "regionalFlags": {
+      "es-ES": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#aa151b\"/><rect y=\"15\" width=\"60\" height=\"30\" fill=\"#f1bf00\"/><path d=\"M15 25h10v9l-5 3-5-3z\" fill=\"#aa151b\" stroke=\"#fff\"/><\/svg>"
+    },
+    "names": {
+      "es-MX": [
+        "dalia",
+        "jorge"
+      ],
+      "es-ES": [
+        "elvira",
+        "alvaro",
+        "abril",
+        "ximena"
+      ]
+    }
+  },
+  {
+    "name": "Portuguese",
+    "locales": [
+      "pt-BR",
+      "pt-PT"
+    ],
+    "anki": "pt_BR",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#009b3a\"/><path d=\"M4 30L30 10l26 20-26 20z\" fill=\"#ffdf00\"/><circle cx=\"30\" cy=\"30\" r=\"12\" fill=\"#002776\"/><path d=\"M19 26q12-2 22 9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><\/svg>",
+    "regionalFlags": {
+      "pt-PT": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#da291c\"/><rect width=\"24\" height=\"60\" fill=\"#046a38\"/><circle cx=\"24\" cy=\"30\" r=\"12\" fill=\"#ffcd00\"/><path d=\"M18 23h12v10l-6 5-6-5z\" fill=\"white\" stroke=\"#da291c\" stroke-width=\"3\"/><\/svg>"
+    },
+    "names": {
+      "pt-BR": [
+        "francisca",
+        "antonio",
+        "thalita"
+      ],
+      "pt-PT": [
+        "raquel",
+        "duarte"
+      ]
+    }
+  },
+  {
+    "name": "French",
+    "locales": [
+      "fr-FR"
+    ],
+    "anki": "fr_FR",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" width=\"20\" height=\"60\" fill=\"#002395\"/><rect x=\"20\" width=\"20\" height=\"60\" fill=\"#fff\"/><rect x=\"40\" width=\"20\" height=\"60\" fill=\"#ed2939\"/><\/svg>",
+    "names": {
+      "fr-FR": [
+        "denise",
+        "henri",
+        "eloise"
+      ]
+    }
+  },
+  {
+    "name": "Italian",
+    "locales": [
+      "it-IT"
+    ],
+    "anki": "it_IT",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" width=\"20\" height=\"60\" fill=\"#009246\"/><rect x=\"20\" width=\"20\" height=\"60\" fill=\"#fff\"/><rect x=\"40\" width=\"20\" height=\"60\" fill=\"#ce2b37\"/><\/svg>",
+    "names": {
+      "it-IT": [
+        "elsa",
+        "diego",
+        "isabella"
+      ]
+    }
+  },
+  {
+    "name": "German",
+    "locales": [
+      "de-DE"
+    ],
+    "anki": "de_DE",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect y=\"0\" width=\"60\" height=\"20\" fill=\"#151515\"/><rect y=\"20\" width=\"60\" height=\"20\" fill=\"#d00\"/><rect y=\"40\" width=\"60\" height=\"20\" fill=\"#ffce00\"/><\/svg>",
+    "names": {
+      "de-DE": [
+        "katja",
+        "conrad",
+        "amala"
+      ]
+    }
+  },
+  {
+    "name": "Norwegian",
+    "locales": [
+      "nb-NO"
+    ],
+    "anki": "nb_NO",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#ba0c2f\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#fff\" stroke-width=\"15\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#00205b\" stroke-width=\"8\"/><\/svg>",
+    "aliases": {
+      "no-no": "nb-no",
+      "no": "nb-no",
+      "nb": "nb-no"
+    },
+    "names": {
+      "nb-NO": [
+        "pernille",
+        "finn",
+        "iselin"
+      ]
+    }
+  },
+  {
+    "name": "Swedish",
+    "locales": [
+      "sv-SE"
+    ],
+    "anki": "sv_SE",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#006aa7\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#fecc02\" stroke-width=\"11\"/><\/svg>",
+    "names": {
+      "sv-SE": [
+        "sofie",
+        "mattias",
+        "hillevi"
+      ]
+    }
+  },
+  {
+    "name": "Danish",
+    "locales": [
+      "da-DK"
+    ],
+    "anki": "da_DK",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#c8102e\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#fff\" stroke-width=\"11\"/><\/svg>",
+    "names": {
+      "da-DK": [
+        "christel",
+        "jeppe"
+      ]
+    }
+  },
+  {
+    "name": "Finnish",
+    "locales": [
+      "fi-FI"
+    ],
+    "anki": "fi_FI",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#fff\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#002f6c\" stroke-width=\"11\"/><\/svg>",
+    "names": {
+      "fi-FI": [
+        "selma",
+        "harri",
+        "noora"
+      ]
+    }
+  },
+  {
+    "name": "Icelandic",
+    "locales": [
+      "is-IS"
+    ],
+    "anki": "is_IS",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#02529c\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#fff\" stroke-width=\"15\"/><path d=\"M22 0v60M0 30h60\" stroke=\"#dc1e35\" stroke-width=\"8\"/><\/svg>",
+    "names": {
+      "is-IS": [
+        "gudrun",
+        "gunnar"
+      ]
+    }
+  },
+  {
+    "name": "Russian",
+    "locales": [
+      "ru-RU"
+    ],
+    "anki": "ru_RU",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect y=\"0\" width=\"60\" height=\"20\" fill=\"#fff\"/><rect y=\"20\" width=\"60\" height=\"20\" fill=\"#0039a6\"/><rect y=\"40\" width=\"60\" height=\"20\" fill=\"#d52b1e\"/><\/svg>",
+    "names": {
+      "ru-RU": [
+        "svetlana",
+        "dmitry"
+      ]
+    }
+  },
+  {
+    "name": "Chinese",
+    "locales": [
+      "zh-CN"
+    ],
+    "anki": "zh_CN",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#de2910\"/><path d=\"m17 10 2.4 7.2H27l-6.2 4.5 2.4 7.3-6.2-4.5-6.2 4.5 2.4-7.3L7 17.2h7.6z\" fill=\"#ffde00\"/><g fill=\"#ffde00\"><circle cx=\"31\" cy=\"10\" r=\"2\"/><circle cx=\"38\" cy=\"17\" r=\"2\"/><circle cx=\"38\" cy=\"26\" r=\"2\"/><circle cx=\"31\" cy=\"33\" r=\"2\"/><\/g><\/svg>",
+    "names": {
+      "zh-CN": [
+        "xiaoxiao",
+        "yunxi"
+      ]
+    }
+  },
+  {
+    "name": "Japanese",
+    "locales": [
+      "ja-JP"
+    ],
+    "anki": "ja_JP",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#fff\"/><circle cx=\"30\" cy=\"30\" r=\"16\" fill=\"#bc002d\"/><\/svg>",
+    "names": {
+      "ja-JP": [
+        "nanami",
+        "keita",
+        "aoi"
+      ]
+    }
+  },
+  {
+    "name": "Korean",
+    "locales": [
+      "ko-KR"
+    ],
+    "anki": "ko_KR",
+    "flag": "<svg viewBox=\"0 0 60 60\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"60\" height=\"60\" fill=\"#fff\"/><circle cx=\"30\" cy=\"30\" r=\"13\" fill=\"#cd2e3a\"/><path d=\"M17 30a13 13 0 0 0 26 0c0-7-13-7-13 0s-13 7-13 0\" fill=\"#0047a0\"/><g stroke=\"#111\" stroke-width=\"2.5\"><path d=\"m8 16 9-8m-7 11 9-8m-7 11 9-8M39 48l9-8m-6 11 9-8m-6 11 9-8M8 43l9 8m-7-11 9 8m-7-11 9 8M39 11l9 8m-6-11 9 8m-6-11 9 8\"/><\/g><\/svg>",
+    "names": {
+      "ko-KR": [
+        "sunhi",
+        "injoon",
+        "hyunsu"
+      ]
+    }
+  }
+],
+  (function () {
+    function normalise(locale) { return String(locale || "").replace(/_/g, "-").toLowerCase(); }
+    function quality(voice) {
+      const description = [voice.name, voice.voiceURI, voice.quality].join(" ");
+      if (/\bnatural\b|neural\b/i.test(description)) return 0;
+      if (/enhanced|high[ -]?quality/i.test(description) || /^high$/i.test(voice.quality) || voice.quality >= 400) return 1;
+      return 2;
+    }
+    function available(voice) {
+      return voice && voice.installed !== false && voice.available !== false &&
+        !voice.paidOnly && !voice.paid && !voice.isPaid && !voice.requiresPayment && !voice.requiresSubscription &&
+        !/\b(paid([- ]?only)?|subscription required|requires subscription|not installed|uninstalled)\b/i.test(voice.name);
+    }
+    function local(voice) {
+      return voice.localService === true && !voice.networkRequired && !voice.requiresNetwork;
+    }
+    function localeFor(tag, profile) {
+      const key = normalise(tag);
+      const canonical = (profile.aliases && profile.aliases[key]) || key;
+      return profile.locales.find(l => normalise(l) === canonical);
+    }
+    function rank(voices, profile, requested = profile.locales[0]) {
+      const locales = [requested, ...profile.locales.filter(l => l !== requested)];
+      return Array.from(voices || []).filter(available).map(function (voice, index) {
+        const locale = localeFor(voice.lang, profile);
+        if (!locale) return null;
+        const region = locales.indexOf(locale);
+        const names = profile.names[locale] || [];
+        const preferred = names.findIndex(n => String(voice.name).toLowerCase().includes(n));
+        return { voice: voice, order: [quality(voice), region, local(voice) ? 0 : 1, preferred < 0 ? 999 : preferred, index] };
+      }).filter(Boolean).sort(function (a, b) {
+        for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i];
+        return 0;
+      }).map(item => item.voice);
+    }
+    return { rank: rank, quality: quality, localeFor: localeFor, local: local };
+  })(),
+  function createPlayer(root, shared, voices, unavailable) {
+  "use strict";
+  let active;
+  const current = request => active === request && root.isConnected;
+  const local = voices.local;
+  const online = () => navigator.onLine !== false;
+
+  function schedule(request, callback, delay) {
+    const timer = setTimeout(() => {
+      request.timers.delete(timer);
+      if (current(request)) callback();
+    }, delay);
+    request.timers.add(timer);
+    return timer;
+  }
+  function state(request, playing) {
+    const { button, profile } = request.item;
+    button.setAttribute("aria-pressed", String(playing));
+    button.setAttribute("aria-label", (playing ? "Stop " : "Play ") + profile.name);
+  }
+  function cancelBrowser(request) {
+    if (!request.utterance) return;
+    request.utterance = null; // Even a synchronous cancel event is now stale.
+    try { request.synth.cancel(); } catch (_) { /* Unavailable engine. */ }
+  }
+  function stop() {
+    const request = active;
+    if (!request) return;
+    active = null;
+    request.timers.forEach(clearTimeout);
+    if (request.detach) request.detach();
+    cancelBrowser(request);
+    if (request.native) serialize(() => request.native.ankiTtsStop());
+    state(request, false);
+  }
+  function fail(request, message) {
+    if (!current(request)) return;
+    stop();
+    unavailable(request.item, message);
+  }
+
+  // Android uses a mutable engine locale. A late setter or stop must finish
+  // before the next request, including after replacement of the entire card.
+  function serialize(operation) {
+    const task = (shared.pending || Promise.resolve()).then(operation);
+    const barrier = task.catch(() => {}).then(() => {
+      if (shared.pending === barrier) shared.pending = null;
+    });
+    shared.pending = barrier;
+    return task;
+  }
+  function android(request) {
+    if (!current(request)) return;
+    if (typeof AnkiDroidJS === "undefined" || typeof AnkiDroidJS.init !== "function") {
+      fail(request);
+      return;
+    }
+    const { locale, value } = request.item;
+    let api;
+    try {
+      api = shared.api || (shared.api = AnkiDroidJS.init({
+        developer: "https://github.com/FABRAM27/ANKICARDSMAKER", version: "0.0.3"
+      }));
+      if (!["ankiTtsSetLanguage", "ankiTtsSpeak", "ankiTtsStop", "ankiTtsIsSpeaking"]
+        .every(method => typeof api[method] === "function")) return fail(request);
+    } catch (_) { return fail(request); }
+
+    const timeout = schedule(request, () => fail(request), 3500);
+    async function poll() {
+      try {
+        const result = await api.ankiTtsIsSpeaking();
+        if (!current(request)) return;
+        if (!result || result.success !== true) return fail(request);
+        if (result.value === true) {
+          request.started = true;
+          clearTimeout(timeout);
+        } else if (request.started) {
+          request.native = null;
+          stop();
+          return;
+        }
+        schedule(request, poll, 100);
+      } catch (_) { fail(request); }
+    }
+    function attempt(retry) {
+      serialize(async () => {
+        if (!current(request)) return;
+        const support = await api.ankiTtsSetLanguage(locale.replace("-", "_"));
+        if (!current(request)) return;
+        if (!support || support.success !== true) return fail(request);
+        // 0 promises only a language family. Require country or exact variant.
+        if (support.value !== 1 && support.value !== 2) {
+          if (retry && support.value < 0) schedule(request, () => attempt(false), 350);
+          else fail(request);
+          return;
+        }
+        request.native = api;
+        state(request, true);
+        const spoken = await api.ankiTtsSpeak(value, 0);
+        if (!current(request)) return;
+        if (!spoken || spoken.success !== true || spoken.value !== 0) return fail(request);
+        poll();
+      }).catch(() => fail(request));
+    }
+    attempt(true);
+  }
+
+  function tryVoice(request, preferLocal) {
+    if (!current(request)) return;
+    const { profile, locale, value } = request.item;
+    const pool = inventory(request).filter(v => !request.tried.has(identity(v)));
+    const voice = (preferLocal && pool.find(local)) || pool[0];
+    if (!voice || request.tried.size >= 3) return android(request);
+    request.tried.add(identity(voice));
+    let utterance, startup;
+    function valid() { return current(request) && request.utterance === utterance; }
+    function error(event) {
+      if (!valid()) return;
+      clearTimeout(startup);
+      const reason = event && (event.error || event.name);
+      if (reason === "not-allowed" || reason === "NotAllowedError") {
+        return fail(request, "Tap Play to listen.");
+      }
+      if (request.started || reason === "canceled" || reason === "interrupted") return fail(request);
+      cancelBrowser(request);
+      schedule(request, () => tryVoice(request, !local(voice)), 80);
+    }
+    try {
+      utterance = new SpeechSynthesisUtterance(value);
+      request.utterance = utterance;
+      utterance.voice = voice;
+      utterance.lang = voices.localeFor(voice.lang, profile) || locale;
+      utterance.onstart = () => {
+        if (!valid()) return;
+        clearTimeout(startup);
+        request.started = true;
+        state(request, true);
+      };
+      utterance.onerror = error;
+      utterance.onend = () => {
+        if (!valid()) return;
+        if (!request.started) return error();
+        request.utterance = null;
+        stop();
+      };
+      startup = schedule(request, error, 3500);
+      request.synth.speak(utterance);
+    } catch (exception) {
+      if (!utterance) fail(request);
+      else error(exception);
+    }
+  }
+  function identity(voice) {
+    return [voice.voiceURI, voice.lang, voice.name].join("|");
+  }
+  function inventory(request) {
+    const { profile, locale } = request.item;
+    try {
+      const list = voices.rank(request.synth.getVoices(), profile, locale);
+      return online() ? list : list.filter(local);
+    } catch (_) { return []; }
+  }
+  function discover(request) {
+    if (!current(request)) return;
+    try { request.synth = window.speechSynthesis; } catch (_) { /* No Web Speech. */ }
+    const synth = request.synth;
+    if (!synth || !window.SpeechSynthesisUtterance || !synth.getVoices) return android(request);
+    let ready = false;
+    function begin(expired) {
+      if (ready || !current(request)) return;
+      if (!expired && !inventory(request).length) return;
+      ready = true;
+      if (request.detach) request.detach();
+      tryVoice(request, false);
+    }
+    begin(false);
+    if (ready) return;
+    const changed = () => begin(false);
+    try {
+      synth.addEventListener("voiceschanged", changed);
+      request.detach = () => {
+        request.detach = null;
+        try { synth.removeEventListener("voiceschanged", changed); } catch (_) { /* Already inert. */ }
+      };
+    } catch (_) { /* Fall back to the bounded polls below. */ }
+    schedule(request, changed, 200);
+    schedule(request, changed, 500);
+    schedule(request, () => begin(true), 1000);
+  }
+  function play(item, auto) {
+    stop();
+    const request = active = { item, auto, timers: new Set(), tried: new Set() };
+    // Until autoplay actually starts, tapping Play replaces it immediately.
+    if (!auto) state(request, true);
+    schedule(request, () => fail(request), 120000);
+    if (shared.pending) {
+      const timeout = schedule(request, () => fail(request), 3500);
+      shared.pending.then(() => { clearTimeout(timeout); discover(request); });
+    } else discover(request);
+  }
+  function toggle(item) {
+    if (active && active.item === item && (!active.auto || active.started || active.native)) stop();
+    else play(item, false);
+  }
+  return { play, toggle, stop, stopAuto() { if (active && active.auto) stop(); } };
+}
+);
+</script>

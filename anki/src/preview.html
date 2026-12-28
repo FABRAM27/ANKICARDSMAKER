@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language Learning · Anki templates</title>
+<style>
+@font-face{font-family:Course;src:local("Google Sans"),url("media/_GoogleFont.ttf");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(15px,4vw,38px);max-width:850px;color:#1b1e25;font:16px/1.5 Course,"Segoe UI",Arial,sans-serif}
+header,nav,.tools,footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.tools{justify-content:space-between}
+h1{font-size:clamp(24px,4vw,32px);margin:0;font-weight:650;letter-spacing:-.04em}
+h2{font-size:20px;font-weight:600;margin:0}
+p{color:#515664;margin:6px 0 16px}
+button,select{font:inherit;font-weight:550;font-size:15px;border-radius:14px;border:1px solid #d9dce2;color:#222530;background:#fff;min-height:44px;cursor:pointer;padding:8px 14px}
+button:hover,select:hover{background:#f1f2f4}
+button[aria-pressed=true],button.primary{background:#16181e;color:white;border-color:#16181e}
+section{margin-top:16px;border:1px solid #e7e8eb;border-radius:24px;overflow:hidden}
+iframe{border:none;display:block;width:100%;height:345px;background:#f5f6f8}
+nav{background:white;justify-content:center;padding:12px}
+footer{margin-top:16px}
+.tools{margin-top:26px}
+textarea{margin-top:14px;width:100%;height:156px;resize:vertical;border:1px solid #dadee6;border-radius:14px;padding:14px;background:#fafbfc;color:#262c36;font:13px/1.5 ui-monospace,Consolas,monospace}
+small{color:#565d6d}
+:focus-visible{outline:3px solid #465678;outline-offset:2px}
+@media(max-width:480px){iframe{height:355px}button,select{font-size:14px;padding:8px 10px}nav{gap:6px}}
+</style>
+<header><h1>Language Learning</h1><select id="type" aria-label="Note type"><option value="LL1">LL1 · Theory</option><option value="LL2">LL2 · Vocabulary and examples</option></select></header>
+<p>Each type uses three fields in order. Create <b>ID</b>, <b>Front</b> and <b>Back</b>, then keep a single card.</p>
+<section>
+<iframe title="Sample card" id="sample" allow="autoplay"></iframe>
+<nav aria-label="Sample controls">
+<button id="reveal" class="primary">Show answer</button>
+<button id="swap" hidden>Reverse</button>
+<button id="mode" aria-pressed="false">Night mode</button>
+</nav>
+</section>
+<p><small>These samples run in your browser. Anki may offer different voices. LL1 is always silent.</small></p>
+<div class="tools"><h2 id="heading">LL1 templates</h2>
+<select id="file" aria-label="Anki editor box"><option value="Front.html">Front Template</option><option value="Back.html">Back Template</option><option value="Styling.css">Styling</option></select></div>
+<textarea id="source" readonly spellcheck="false" aria-label="Template source"></textarea>
+<footer><button class="primary" id="copy">Copy code</button><span id="message" role="status"></span></footer>
+<p>In Anki, open <b>Cards…</b> for the selected note type. Replace the entire contents of the matching box. Repeat for all three boxes, then save.</p>
+<script>
+const files = __EXPORTS__;
+const find = id => document.getElementById(id);
+const type = find("type"), file = find("file"), source = find("source"), message = find("message");
+let revealed = false, reversed = false, night = false;
+function showSource() {
+  find("heading").textContent = type.value + " templates";
+  source.value = files[type.value][file.value];
+  message.textContent = type.value + "/" + file.value;
+}
+function render() {
+  const ll2 = type.value === "LL2";
+  const values = ll2 ? ["en-US•Winter", "nb-NO•Vinter"] :
+    ["Which pronoun means “we” in Bokmål?", "<b>Vi.</b><br>For example, <i>vi leser</i> means “we read.”"];
+  if (ll2 && reversed) values.reverse();
+  const template = files[type.value];
+  const content = template[revealed ? "Back.html" : "Front.html"]
+    .replace(/{{[#/](Front|Back)}}/g, "").replace("{{Front}}", values[0]).replace("{{Back}}", values[1]);
+  const style = template["Styling.css"].replaceAll('url("', 'url("media/');
+  find("sample").srcdoc = '<!doctype html><meta charset="utf-8"><style>' + style +
+    '</style><body class="card' + (night ? ' nightMode' : '') + '">' + content;
+  find("swap").hidden = !ll2;
+  find("reveal").textContent = revealed ? "Show front" : "Show answer";
+}
+type.onchange = () => {
+  revealed = reversed = false;
+  file.selectedIndex = 0;
+  render();
+  showSource();
+};
+function selectFace(back) {
+  revealed = back;
+  file.value = back ? "Back.html" : "Front.html";
+  render();
+  showSource();
+}
+find("reveal").onclick = () => selectFace(!revealed);
+find("swap").onclick = () => { reversed = !reversed; selectFace(false); };
+find("mode").onclick = () => {
+  night = !night;
+  find("mode").setAttribute("aria-pressed", String(night));
+  find("sample").contentDocument.body.classList.toggle("nightMode", night);
+};
+file.onchange = () => {
+  if (file.value === "Styling.css") showSource();
+  else selectFace(file.value === "Back.html");
+};
+find("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(source.value);
+    message.textContent = "Copied " + type.value + "/" + file.value;
+  } catch (_) {
+    source.focus();
+    source.select();
+    message.textContent = "Code selected. Press Ctrl+C or ⌘C to copy.";
+  }
+};
+render();
+showSource();
+</script>
+</html>
