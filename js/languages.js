@@ -37,7 +37,7 @@
   // The only language registry. Locale order is also the regional priority.
   // Known names break ties; they do not prove natural/neural quality.
   A.languages = Object.freeze({
-    en: { name: "English", locales: ["en-US", "en-GB"], anki: "en_US", flag: flags.en, regionalFlags: { "en-GB": flags.gb }, names: { "en-US": ["ava", "emma", "jenny", "aria", "guy"], "en-GB": ["sonia", "ryan", "libby"] } },
+    en: { name: "English", locales: ["en-US", "en-GB"], anki: "en_US", flag: flags.en, regionalFlags: { "en-GB": flags.gb }, aliases: { en: "en-us" }, names: { "en-US": ["ava", "emma", "jenny", "aria", "guy"], "en-GB": ["sonia", "ryan", "libby"] } },
     es: { name: "Spanish", locales: ["es-MX", "es-ES"], anki: "es_MX", flag: flags.es, regionalFlags: { "es-ES": flags.spain }, names: { "es-MX": ["dalia", "jorge"], "es-ES": ["elvira", "alvaro", "abril", "ximena"] } },
     pt: { name: "Portuguese", locales: ["pt-BR", "pt-PT"], anki: "pt_BR", flag: flags.pt, regionalFlags: { "pt-PT": flags.portugal }, names: { "pt-BR": ["francisca", "antonio", "thalita"], "pt-PT": ["raquel", "duarte"] } },
     fr: { name: "French", locales: ["fr-FR"], anki: "fr_FR", flag: flags.fr, names: { "fr-FR": ["denise", "henri", "eloise"] } },

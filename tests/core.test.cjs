@@ -139,7 +139,7 @@ test('all 17 profiles prioritize proven quality over local standard voices', () 
     assert.deepEqual(plain(tools.rank(candidates, profile).map(v => v.name)),
       ['Best', 'Cloud Neural2', 'High', 'Standard']);
   }
-  for (const [key, locale] of [['pl', 'pl-PL'], ['ar', 'ar-SA']]) {
+  for (const [key, locale] of [['en', 'en-US'], ['pl', 'pl-PL'], ['ar', 'ar-SA']]) {
     const p = A.languages[key];
     assert.equal(tools.localeFor(key, p), locale);
     assert.equal(tools.localeFor(locale.replace('-', '_').toUpperCase(), p), locale);

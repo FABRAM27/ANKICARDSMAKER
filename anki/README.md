@@ -34,13 +34,13 @@ Choose **Update** for existing notes and **Note type** as match scope across dec
 
 ## LL2 languages and flags
 
-Use the tag on each side independently, for example `pl-PL•Dobrze, dziękuję.` or `ar-SA•بِخَيْرٍ، شُكْرًا.` Arabic text flows right to left. Polish uses Poland’s flag. Arabic uses Saudi Arabia’s flag. The short forms `pl` and `ar` also work.
+Use the tag on each side independently, for example `pl-PL•Dobrze, dziękuję.` or `ar-SA•بِخَيْرٍ، شُكْرًا.` Arabic text flows right to left. Polish uses Poland’s flag. Arabic uses Saudi Arabia’s flag. The short forms `pl` and `ar` also work. Use `en•a flexible bag for carrying things` for US English. It has the same flag and voice preferences as `en-US•a flexible bag for carrying things`. Keep `en-GB` for UK English.
 
 | Language | Field prefix | Language | Field prefix |
 | --- | --- | --- | --- |
 | Spanish | `es-MX`, `es-ES` | Portuguese | `pt-BR`, `pt-PT` |
 | Italian | `it-IT` | French | `fr-FR` |
-| English | `en-US`, `en-GB` | German | `de-DE` |
+| English | `en` (US), `en-US`, `en-GB` | German | `de-DE` |
 | Norwegian Bokmål | `nb-NO` | Swedish | `sv-SE` |
 | Finnish | `fi-FI` | Danish | `da-DK` |
 | Icelandic | `is-IS` | Polish | `pl-PL` |

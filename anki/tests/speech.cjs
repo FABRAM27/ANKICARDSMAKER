@@ -171,6 +171,21 @@ test('all 18 locales on either side, including identical Icelandic and Bokmål c
   assert.deepEqual(await calls(), expected);
 });
 
+test('en on either LL2 face uses US English and leaves explicit UK English intact', async () => {
+  const phrase = 'a flexible bag for carrying things';
+  const english = 'en•' + phrase;
+  await configure([voice('en-GB'), en]);
+  await show(english);
+  assert.equal(await page.locator('.ll-row').getAttribute('lang'), 'en-US');
+  const usFlag = await page.locator('.ll-flag').innerHTML();
+  await show('en-GB•a bag', english);
+  assert.deepEqual(await calls(), [[phrase, 'en-US', 'en-US'], [phrase, 'en-US', 'en-US']]);
+  assert.equal(await page.locator('.ll-answer .ll-text').innerText(), phrase);
+  assert.equal(await page.locator('.ll-cue').getAttribute('lang'), 'en-GB');
+  assert.notEqual(await page.locator('.ll-cue .ll-flag').innerHTML(), usFlag);
+  assert.equal(await page.locator('.ll-answer .ll-flag').innerHTML(), usFlag);
+});
+
 test('literal content, later bullets, locale normalization and Bokmål aliases', async () => {
   const literal = '“Æ Ø Å” | <b>text</b> & </script> • "more"';
   await configure([voice('NO_no', 'Finn')]);
