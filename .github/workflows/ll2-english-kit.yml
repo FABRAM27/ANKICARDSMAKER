@@ -1,0 +1,26 @@
+name: Package LL2 English shorthand update
+on:
+  push:
+    branches: [codex/ll2-english-kit]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the templates and assemble the copy-and-preview kit
+        run: |
+          python3 anki/package.py "$RUNNER_TEMP/exports"
+          unzip -q "$RUNNER_TEMP/exports/LL1-LL2-Anki.zip" -d kit
+          cmp anki/LL2/Front.html kit/anki/LL2/Front.html
+          cmp anki/LL2/Back.html kit/anki/LL2/Back.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LL1-LL2-Anki
+          path: kit/
+          if-no-files-found: error
+          retention-days: 30
